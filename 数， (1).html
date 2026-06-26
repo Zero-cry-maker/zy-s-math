@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>数学分析刷题系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            font-family: '微软雅黑', sans-serif;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 28px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        h1 { text-align: center; color: #3b82f6; margin-bottom: 20px; }
+        
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        .tab-btn {
+            padding: 8px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-radius: 30px;
+        }
+        .tab-btn.active { background: #3b82f6; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .semester-bar, .chapter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .semester-btn, .chapter-btn, .diff-btn {
+            padding: 6px 16px;
+            border-radius: 30px;
+            border: 1px solid #cbd5e1;
+            background: white;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .semester-btn.active, .chapter-btn.active, .diff-btn.active {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+        
+        .difficulty-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+        
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 8px 20px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-secondary { background: #e2e8f0; color: #475569; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-danger { background: #ef4444; color: white; }
+        
+        .stats {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .stat-card {
+            background: #f1f5f9;
+            padding: 10px 15px;
+            border-radius: 16px;
+            text-align: center;
+            flex: 1;
+            min-width: 80px;
+        }
+        .stat-num { font-size: 1.5rem; font-weight: bold; color: #3b82f6; }
+        
+        .score-bar {
+            background: #1e293b;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 40px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .question-card {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 18px;
+            border: 1px solid #e2e8f0;
+        }
+        .question-card.correct { background: #f0fdf4; border-left: 4px solid #22c55e; }
+        .question-card.wrong { background: #fef2f2; border-left: 4px solid #ef4444; }
+        
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .question-num { background: #3b82f6; color: white; padding: 2px 12px; border-radius: 20px; font-size: 0.8rem; }
+        .question-type { background: #e2e8f0; padding: 2px 12px; border-radius: 20px; font-size: 0.75rem; }
+        .question-text { font-size: 1.05rem; margin: 15px 0; line-height: 1.5; }
+        
+        .options { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+        .opt {
+            padding: 6px 20px;
+            background: #e2e8f0;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+        .opt:hover { background: #cbd5e1; }
+        .opt.selected { background: #3b82f6; color: white; }
+        
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 0.95rem;
+        }
+        textarea { resize: vertical; font-family: monospace; }
+        
+        .analysis {
+            margin-top: 15px;
+            padding: 15px;
+            background: #fef3c7;
+            border-radius: 12px;
+            display: none;
+            border-left: 4px solid #f59e0b;
+        }
+        .analysis.show { display: block; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #1e293b; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 12px; }
+        
+        .question-list {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 10px;
+            margin-top: 15px;
+        }
+        .question-item {
+            background: #f8fafc;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+        }
+        .question-item:hover { background: #e2e8f0; }
+        
+        .import-export {
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+        }
+        .json-area { width: 100%; height: 250px; font-family: monospace; padding: 10px; font-size: 12px; }
+        
+        .wrong-item {
+            background: #fef2f2;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 16px;
+            border-left: 4px solid #ef4444;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📚 数学分析刷题系统</h1>
+    
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="practice">✏️ 刷题</button>
+        <button class="tab-btn" data-tab="manage">📝 管理题目</button>
+        <button class="tab-btn" data-tab="import">📥 导入/导出</button>
+        <button class="tab-btn" data-tab="wrongbook">❌ 错题本</button>
+        <button class="tab-btn" data-tab="stats">📊 统计</button>
+    </div>
+    
+    <div id="practiceTab" class="tab-content active">
+        <div class="semester-bar" id="semesterBar"></div>
+        <div class="chapter-bar" id="chapterBar"></div>
+        <div class="difficulty-bar" id="diffBar"></div>
+        <div class="toolbar">
+            <button class="btn btn-primary" id="generateBtn">🎲 生成5题</button>
+            <button class="btn btn-primary" id="submitBtn">📝 提交答案</button>
+            <button class="btn btn-secondary" id="resetStatsBtn">📊 重置统计</button>
+        </div>
+        <div class="stats" id="statsPanel"></div>
+        <div class="score-bar"><span>📖 当前练习</span><span id="scoreText">得分:0/50</span></div>
+        <div id="questionsArea"></div>
+    </div>
+    
+    <div id="manageTab" class="tab-content">
+        <h2>➕ 添加新题目</h2>
+        <div class="form-group"><label>学期</label><select id="newSemester"><option value="上册">数学分析(上)</option><option value="下册">数学分析(下)</option></select></div>
+        <div class="form-group"><label>章节</label><input type="text" id="newChapter" placeholder="极限、导数、积分..." value="极限"></div>
+        <div class="form-group"><label>难度</label><select id="newLevel"><option value="1">基础</option><option value="2" selected>进阶</option><option value="3">综合</option></select></div>
+        <div class="form-group"><label>题型</label><select id="newType"><option value="choice">选择题</option><option value="fill">填空题</option><option value="calc">计算题</option></select></div>
+        <div class="form-group"><label>题目</label><textarea id="newText" rows="2"></textarea></div>
+        <div class="form-group"><label>答案</label><input type="text" id="newAnswer"></div>
+        <div class="form-group"><label>解析</label><textarea id="newAnalysis" rows="2"></textarea></div>
+        <button class="btn btn-success" onclick="addQuestion()">✅ 添加题目</button>
+        <h2 style="margin-top:30px">📋 当前题库 (<span id="questionCount">0</span>道)</h2>
+        <div class="question-list" id="questionList"></div>
+    </div>
+    
+    <div id="importTab" class="tab-content">
+        <div class="import-export"><h3>📤 导出</h3><button class="btn btn-primary" onclick="exportQuestions()">导出JSON</button><pre id="exportData" style="margin-top:10px;background:#f1f5f9;padding:10px;border-radius:8px;font-size:11px;"></pre></div>
+        <div class="import-export"><h3>📥 导入</h3><textarea id="importJson" class="json-area" placeholder='[{"semester":"上册","chapter":"极限","level":1,"type":"choice","text":"题目","answer":"答案","options":["A","B"],"analysis":"解析"}]'></textarea><button class="btn btn-success" onclick="importQuestions()">确认导入</button><button class="btn btn-secondary" onclick="showExample()">示例格式</button></div>
+    </div>
+    
+    <div id="wrongbookTab" class="tab-content"><div id="wrongbookList"></div><button class="btn btn-danger" onclick="clearWrongBook()">清空错题本</button></div>
+    <div id="statsTab" class="tab-content"><div class="stats" id="statsDetail"></div><button class="btn btn-secondary" onclick="resetAllStats()">重置统计</button></div>
+</div>
+
+<script>
+let questionBank = [], wrongBook = [], totalCount = 0, rightCount = 0, totalScore = 0;
+let currentQuestions = [], userAnswers = [], currentSemester = "上册", currentChapter = "all", currentDiff = 0, nextId = 1;
+
+function buildDefault() {
+    let qs = [];
+    for(let i=1;i<=5;i++) qs.push({id:nextId++,semester:"上册",chapter:"极限",level:1,type:"choice",text:`lim(x→0) sin${i}x/x = ?`,answer:`${i}`,options:["0","1",`${i}`,"∞"],analysis:`sin${i}x~${i}x`});
+    qs.push({id:nextId++,semester:"上册",chapter:"极限",level:1,type:"choice",text:"lim(x→0) sinx/x = ?",answer:"1",options:["0","1","∞","不存在"],analysis:"重要极限"});
+    qs.push({id:nextId++,semester:"上册",chapter:"极限",level:1,type:"fill",text:"lim(x→∞) 1/x = ?",answer:"0",analysis:"无穷大倒数为0"});
+    qs.push({id:nextId++,semester:"上册",chapter:"极限",level:2,type:"choice",text:"lim(x→0) (1-cosx)/x² = ?",answer:"1/2",options:["0","1/2","1","2"],analysis:"1-cosx~x²/2"});
+    qs.push({id:nextId++,semester:"上册",chapter:"极限",level:2,type:"fill",text:"lim(x→0) sin2x/x = ?",answer:"2",analysis:"sin2x~2x"});
+    qs.push({id:nextId++,semester:"上册",chapter:"极限",level:2,type:"fill",text:"lim(x→∞) (1+1/x)^x = ?",answer:"e",analysis:"e的定义"});
+    qs.push({id:nextId++,semester:"上册",chapter:"极限",level:3,type:"calc",text:"【大题】lim(x→0) (sinx-x)/x³",answer:"-1/6",analysis:"泰勒展开",steps:"sinx=x-x³/6+..."});
+    qs.push({id:nextId++,semester:"上册",chapter:"导数",level:1,type:"fill",text:"d/dx (x³) = ?",answer:"3x²",analysis:"幂函数求导"});
+    qs.push({id:nextId++,semester:"上册",chapter:"导数",level:1,type:"fill",text:"d/dx (sinx) = ?",answer:"cosx",analysis:"正弦导数"});
+    qs.push({id:nextId++,semester:"上册",chapter:"导数",level:1,type:"fill",text:"d/dx (e^x) = ?",answer:"e^x",analysis:"指数导数"});
+    qs.push({id:nextId++,semester:"上册",chapter:"导数",level:2,type:"calc",text:"【大题】y=x²·sinx 求导",answer:"2x sinx + x² cosx",analysis:"乘积法则",steps:"(uv)'=u'v+uv'"});
+    qs.push({id:nextId++,semester:"上册",chapter:"积分",level:1,type:"fill",text:"∫ 2x dx = ?",answer:"x²+C",analysis:"幂函数积分"});
+    qs.push({id:nextId++,semester:"上册",chapter:"积分",level:1,type:"fill",text:"∫ cosx dx = ?",answer:"sinx+C",analysis:"余弦积分"});
+    qs.push({id:nextId++,semester:"上册",chapter:"积分",level:2,type:"calc",text:"【大题】∫ x·e^x dx",answer:"e^x(x-1)+C",analysis:"分部积分",steps:"u=x, dv=e^xdx"});
+    qs.push({id:nextId++,semester:"上册",chapter:"定积分",level:1,type:"fill",text:"∫₀¹ x dx = ?",answer:"1/2",analysis:"定积分"});
+    qs.push({id:nextId++,semester:"下册",chapter:"级数",level:1,type:"choice",text:"级数 Σ 1/n² 收敛吗？",answer:"收敛",options:["收敛","发散"],analysis:"p=2>1收敛"});
+    qs.push({id:nextId++,semester:"下册",chapter:"级数",level:1,type:"choice",text:"级数 Σ 1/n 收敛吗？",answer:"发散",options:["收敛","发散"],analysis:"调和级数发散"});
+    qs.push({id:nextId++,semester:"下册",chapter:"级数",level:2,type:"choice",text:"Σ (-1)^n/n 敛散性？",answer:"条件收敛",options:["绝对收敛","条件收敛","发散"],analysis:"交错调和级数"});
+    qs.push({id:nextId++,semester:"下册",chapter:"幂级数",level:2,type:"fill",text:"Σ x^n 收敛半径？",answer:"1",analysis:"R=1"});
+    qs.push({id:nextId++,semester:"下册",chapter:"多元微分",level:1,type:"fill",text:"z=x²y, ∂z/∂x=?",answer:"2xy",analysis:"偏导数"});
+    qs.push({id:nextId++,semester:"下册",chapter:"多元微分",level:2,type:"calc",text:"【大题】z=e^(xy) 全微分",answer:"y e^(xy)dx + x e^(xy)dy",analysis:"全微分公式"});
+    qs.push({id:nextId++,semester:"下册",chapter:"隐函数",level:2,type:"calc",text:"x²+y²=1 求 dy/dx",answer:"-x/y",analysis:"隐函数求导"});
+    qs.push({id:nextId++,semester:"下册",chapter:"重积分",level:1,type:"fill",text:"∬_D 1 dxdy, D:0≤x≤2,0≤y≤2=?",answer:"4",analysis:"面积"});
+    qs.push({id:nextId++,semester:"下册",chapter:"重积分",level:2,type:"calc",text:"∬_D xy dxdy, D:[0,1]×[0,1]",answer:"1/4",analysis:"累次积分"});
+    qs.push({id:nextId++,semester:"下册",chapter:"曲线积分",level:2,type:"choice",text:"格林公式联系？",answer:"二重积分与曲线积分",options:["二重积分与曲线积分","三重积分与曲面积分","曲线积分与曲面积分"],analysis:"格林公式"});
+    return qs;
+}
+
+function init() {
+    let saved = localStorage.getItem('mathBank');
+    if(saved) { questionBank = JSON.parse(saved); nextId = Math.max(...questionBank.map(q=>q.id),0)+1; }
+    else { questionBank = buildDefault(); }
+    let w = localStorage.getItem('mathWrong'); if(w) wrongBook = JSON.parse(w);
+    totalCount = parseInt(localStorage.getItem('mathTotal'))||0;
+    rightCount = parseInt(localStorage.getItem('mathRight'))||0;
+    totalScore = parseInt(localStorage.getItem('mathScore'))||0;
+    renderUI(); generatePaper(); updateStats(); renderQuestionList(); updateWrongBook();
+}
+function saveAll() {
+    localStorage.setItem('mathBank',JSON.stringify(questionBank));
+    localStorage.setItem('mathWrong',JSON.stringify(wrongBook));
+    localStorage.setItem('mathTotal',totalCount);
+    localStorage.setItem('mathRight',rightCount);
+    localStorage.setItem('mathScore',totalScore);
+}
+function getFiltered() {
+    let f = questionBank.filter(q=>q.semester===currentSemester);
+    if(currentChapter!=='all') f = f.filter(q=>q.chapter===currentChapter);
+    if(currentDiff!==0) f = f.filter(q=>q.level===currentDiff);
+    return f;
+}
+function getChapters() {
+    let s=new Set();
+    questionBank.forEach(q=>{if(q.semester===currentSemester) s.add(q.chapter);});
+    return Array.from(s).sort();
+}
+function renderUI() {
+    document.getElementById('semesterBar').innerHTML = `<button class="semester-btn ${currentSemester==='上册'?'active':''}" onclick="setSemester('上册')">📗 上册</button><button class="semester-btn ${currentSemester==='下册'?'active':''}" onclick="setSemester('下册')">📘 下册</button>`;
+    let chs = getChapters();
+    let chHtml = `<button class="chapter-btn ${currentChapter==='all'?'active':''}" onclick="setChapter('all')">全部</button>`;
+    chs.forEach(ch=>{chHtml+=`<button class="chapter-btn ${currentChapter===ch?'active':''}" onclick="setChapter('${ch}')">${ch}</button>`;});
+    document.getElementById('chapterBar').innerHTML = chHtml;
+    document.getElementById('diffBar').innerHTML = `<button class="diff-btn ${currentDiff===0?'active':''}" onclick="setDiff(0)">全部</button><button class="diff-btn ${currentDiff===1?'active':''}" onclick="setDiff(1)">基础</button><button class="diff-btn ${currentDiff===2?'active':''}" onclick="setDiff(2)">进阶</button><button class="diff-btn ${currentDiff===3?'active':''}" onclick="setDiff(3)">综合</button>`;
+}
+function setSemester(s){ currentSemester=s; currentChapter="all"; renderUI(); generatePaper(); }
+function setChapter(ch){ currentChapter=ch; renderUI(); generatePaper(); }
+function setDiff(d){ currentDiff=d; renderUI(); generatePaper(); }
+function generatePaper(){
+    let available = getFiltered();
+    if(available.length===0){ document.getElementById('questionsArea').innerHTML='<div style="text-align:center;padding:50px;color:#999;">暂无题目，请导入</div>'; return; }
+    let shuffled=[...available];
+    for(let i=shuffled.length-1;i>0;i--){ let j=Math.floor(Math.random()*(i+1)); [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]; }
+    currentQuestions = shuffled.slice(0,5);
+    userAnswers = new Array(5).fill("");
+    renderQuestions();
+}
+function renderQuestions(){
+    let html="";
+    for(let i=0;i<currentQuestions.length;i++){
+        let q=currentQuestions[i], saved=userAnswers[i]||"";
+        let typeName = q.type==='choice'?'选择':(q.type==='fill'?'填空':'计算');
+        html+=`<div class="question-card" id="card${i}"><div class="question-header"><span class="question-num">第${i+1}题</span><span class="question-type">${typeName}</span></div><div class="question-text">${q.text}</div>`;
+        if(q.type==='choice' && q.options){
+            html+=`<div class="options" id="opts${i}">`;
+            q.options.forEach(opt=>{ let isSel=(saved===opt); html+=`<div class="opt ${isSel?'selected':''}" onclick="selectOpt(${i},'${opt.replace(/'/g,"\\'")}')">${opt}</div>`; });
+            html+=`</div>`;
+        } else if(q.type==='fill'){
+            html+=`<input type="text" id="input${i}" placeholder="输入答案..." value="${saved}" oninput="saveInput(${i},this.value)">`;
+        } else {
+            html+=`<textarea id="input${i}" rows="3" placeholder="输入答案..." oninput="saveInput(${i},this.value)">${saved}</textarea>`;
+        }
+        html+=`<div class="analysis" id="analysis${i}"></div></div>`;
+    }
+    document.getElementById('questionsArea').innerHTML = html;
+    document.getElementById('scoreText').innerHTML = "得分:0/50";
+}
+window.selectOpt = function(idx,val){ userAnswers[idx]=val; let d=document.getElementById(`opts${idx}`); if(d){ d.querySelectorAll('.opt').forEach(opt=>{ if(opt.innerText===val) opt.classList.add('selected'); else opt.classList.remove('selected'); }); } };
+window.saveInput = function(idx,val){ userAnswers[idx]=val; };
+function submitAnswers(){
+    let score=0;
+    for(let i=0;i<currentQuestions.length;i++){
+        let q=currentQuestions[i], userAns=userAnswers[i]||"", isCorrect=false;
+        if(q.type==='choice') isCorrect=(userAns===q.answer);
+        else { let std=q.answer.toLowerCase().replace(/\s/g,""), usr=userAns.toLowerCase().replace(/\s/g,""); isCorrect=(usr===std); }
+        totalCount++;
+        if(isCorrect){ score+=10; rightCount++; totalScore+=10; document.getElementById(`card${i}`).classList.add("correct"); document.getElementById(`card${i}`).classList.remove("wrong"); }
+        else { document.getElementById(`card${i}`).classList.add("wrong"); document.getElementById(`card${i}`).classList.remove("correct");
+            wrongBook.unshift({ question:q.text, userAnswer:userAns||"未答", correctAnswer:q.answer, analysis:q.analysis, time:new Date().toLocaleString() }); }
+        let adiv=document.getElementById(`analysis${i}`);
+        adiv.innerHTML = `<strong>📖 解析：</strong> ${q.analysis}<div style="margin-top:8px;color:#10b981;">✓ 答案：${q.answer}</div>`;
+        adiv.classList.add("show");
+    }
+    document.getElementById('scoreText').innerHTML = `得分:${score}/50`;
+    updateStats(); saveAll(); updateWrongBook();
+}
+function updateStats(){
+    let acc=totalCount?(rightCount/totalCount*100).toFixed(1):0;
+    document.getElementById('statsPanel').innerHTML = `<div class="stat-card"><div class="stat-num">${totalCount}</div><div>总答题</div></div><div class="stat-card"><div class="stat-num">${rightCount}</div><div>答对</div></div><div class="stat-card"><div class="stat-num">${totalScore}</div><div>总分</div></div><div class="stat-card"><div class="stat-num">${wrongBook.length}</div><div>错题</div></div><div class="stat-card"><div class="stat-num">${acc}%</div><div>正确率</div></div><div class="stat-card"><div class="stat-num">${questionBank.length}</div><div>题库量</div></div>`;
+    document.getElementById('statsDetail').innerHTML = document.getElementById('statsPanel').innerHTML;
+}
+function resetAllStats(){ if(confirm("重置统计？")){ totalCount=0; rightCount=0; totalScore=0; saveAll(); updateStats(); alert("已重置"); } }
+function addQuestion(){
+    let semester=document.getElementById('newSemester').value, chapter=document.getElementById('newChapter').value, level=parseInt(document.getElementById('newLevel').value), type=document.getElementById('newType').value, text=document.getElementById('newText').value, answer=document.getElementById('newAnswer').value, analysis=document.getElementById('newAnalysis').value||"暂无解析";
+    if(!text||!answer){ alert("请填写题目和答案"); return; }
+    questionBank.push({id:nextId++,semester,chapter,level,type,text,answer,analysis});
+    saveAll(); renderQuestionList(); renderUI(); generatePaper();
+    document.getElementById('newText').value=""; document.getElementById('newAnswer').value=""; alert("已添加");
+}
+function renderQuestionList(){
+    let html=""; questionBank.forEach(q=>{ html+=`<div class="question-item" onclick="deleteQuestion(${q.id})">[${q.semester}] ${q.chapter} - ${q.text.substring(0,50)}${q.text.length>50?'...':''}</div>`; });
+    document.getElementById('questionList').innerHTML = html || "<div style='padding:20px;color:#999'>暂无题目</div>";
+    document.getElementById('questionCount').innerText = questionBank.length;
+}
+function deleteQuestion(id){ if(confirm("删除此题？")){ questionBank=questionBank.filter(q=>q.id!==id); saveAll(); renderQuestionList(); renderUI(); generatePaper(); } }
+function exportQuestions(){ document.getElementById('exportData').textContent = JSON.stringify(questionBank,null,2); alert("已导出"); }
+function importQuestions(){
+    try{
+        let imported = JSON.parse(document.getElementById('importJson').value);
+        if(Array.isArray(imported) && imported.length>0){
+            imported.forEach(q=>{ q.id=nextId++; if(!q.analysis) q.analysis="暂无解析"; questionBank.push(q); });
+            saveAll(); renderQuestionList(); renderUI(); generatePaper();
+            alert(`导入${imported.length}道题`); document.getElementById('importJson').value="";
+        } else alert("格式错误");
+    }catch(e){ alert("JSON解析失败"); }
+}
+function showExample(){ document.getElementById('importJson').value = '[{"semester":"上册","chapter":"极限","level":1,"type":"choice","text":"lim(x→0) sinx/x = ?","answer":"1","options":["0","1","∞","不存在"],"analysis":"重要极限"}]'; }
+function updateWrongBook(){
+    if(wrongBook.length===0){ document.getElementById('wrongbookList').innerHTML='<div style="padding:50px;text-align:center">✨暂无错题✨</div>'; return; }
+    let html=""; wrongBook.forEach(w=>{ html+=`<div class="wrong-item"><strong>${w.question}</strong><br>你的答案：${w.userAnswer}<br>正确答案：${w.correctAnswer}<br>📖 ${w.analysis}<br><span style="font-size:11px;color:#999">${w.time}</span></div>`; });
+    document.getElementById('wrongbookList').innerHTML = html;
+}
+function clearWrongBook(){ wrongBook=[]; saveAll(); updateWrongBook(); alert("已清空"); }
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{ btn.onclick=()=>{ document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); document.querySelectorAll('.tab-content').forEach(tab=>tab.classList.remove('active')); document.getElementById(btn.dataset.tab+'Tab').classList.add('active'); }; });
+document.getElementById('generateBtn').onclick = generatePaper;
+document.getElementById('submitBtn').onclick = submitAnswers;
+document.getElementById('resetStatsBtn').onclick = resetAllStats;
+
+init();
+</script>
+</body>
+</html>
